@@ -26,6 +26,11 @@ class EventFeedbackIamRoleDeployer(Deployer):
     for event in globals.config_events:
       feedback = event.get("action", {}).get("feedback")
 
+      if feedback and feedback.get("type") == "attribute":
+        # attribute feedback is published into the twin's own data
+        topics.add(f"{digital_twin_name}/iot-data")
+        continue
+
       if not feedback or feedback.get("type") != "mqtt":
         continue
 
