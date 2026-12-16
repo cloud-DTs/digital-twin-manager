@@ -165,7 +165,8 @@ def invoke_registry_target(entry, payload):
 def fire_action(e, input_params, registry_entry):
     action = e["action"]
     has_feedback = "feedback" in action
-    payload = {"e": e, **input_params}
+    # The firing twin is added inside e, where it cannot clash with an input parameter name.
+    payload = {"e": {**e, "digital_twin_name": DIGITAL_TWIN_NAME}, **input_params}
     print(f"Fire action {action}")
     if registry_entry:
         for entry in registry_entry:
