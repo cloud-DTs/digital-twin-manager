@@ -57,7 +57,7 @@ FEEDBACK_TARGET_KEYS = {
   "iotDeviceId",
 }
 
-FEEDBACK_OPTIONAL_KEYS = FEEDBACK_TARGET_KEYS
+FEEDBACK_OPTIONAL_KEYS = FEEDBACK_TARGET_KEYS | {"attribute"}
 
 ACTION_TYPES = {
   "lambda",
@@ -65,6 +65,7 @@ ACTION_TYPES = {
 
 FEEDBACK_TYPES = {
   "mqtt",
+  "attribute",
 }
 
 CONDITION_OPERATORS = {
@@ -312,6 +313,18 @@ def _validate_feedback_type(value, field):
 
 
 def _validate_feedback_target(feedback, field):
+  if feedback["type"] == "attribute":
+    # attribute feedback writes into one attribute of a device of this twin
+    if "topic" in feedback:
+      raise ValueError(f"{field} of type 'attribute' must not contain 'topic'.")
+    require_keys(feedback, {"iotDeviceId", "attribute"}, field)
+    _validate_iot_device_id(feedback["iotDeviceId"], f"{field}.iotDeviceId")
+    require_string(feedback["attribute"], f"{field}.attribute")
+    return
+
+  if "attribute" in feedback:
+    raise ValueError(f"{field}.attribute is only allowed for type 'attribute'.")
+
   target_keys = FEEDBACK_TARGET_KEYS & feedback.keys()
 
   if len(target_keys) != 1:

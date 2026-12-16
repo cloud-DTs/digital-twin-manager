@@ -1,4 +1,5 @@
 from deployers.aws.iot.device_config import infer_iot_device_id, iot_device_ids_by_component_type
+from .data_types import validate_typed_value
 
 
 CONFIG_NAME = "cross-config"
@@ -281,6 +282,24 @@ def _validate_event_feedback_iot_device_references(
         "references unknown config_iot_devices.json id: "
         f"{iot_device_id}"
       )
+
+    if feedback["type"] == "attribute":
+      _validate_attribute_feedback(index, feedback, iot_devices_by_id[iot_device_id])
+
+
+def _validate_attribute_feedback(index, feedback, iot_device):
+  # the attribute must exist on the device and a fixed payload must have its data type
+  field = f"config_events.json[{index}].action.feedback"
+  iot_property = _iot_device_properties_by_name(iot_device).get(feedback["attribute"])
+
+  if iot_property is None:
+    raise ValueError(
+      f"{field}.attribute references unknown property "
+      f"'{feedback['attribute']}' of config_iot_devices.json id: {iot_device['id']}"
+    )
+
+  if feedback["payload"] != "action-result":
+    validate_typed_value(feedback["payload"], iot_property["dataType"], f"{field}.payload")
 
 
 def _iot_devices_by_id(config_iot_devices):
